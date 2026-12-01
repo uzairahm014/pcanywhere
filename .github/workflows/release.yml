@@ -39,7 +39,7 @@ jobs:
             script: win
             artifact: windows-client
             package: desktop-release/PC-ANYWHERE-CLIENT-Setup.exe
-          - os: macos-latest
+          - os: macos-15-intel
             script: mac
             artifact: mac-client
             package: desktop-release/*.dmg
