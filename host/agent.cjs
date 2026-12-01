@@ -138,7 +138,7 @@ function virtualGamepadInfo() {
     }
     if (found.virtualHidBroker) return { available: false, backend: 'Virtual HID Broker is present, but Sunshine has not confirmed its license in the current log.' };
     return { available: false, backend: 'No supported virtual gamepad driver was confirmed on the PC.' };
-  } catch { return { available: false, backend: '' }; }
+  } catch { return { available: false, backend: 'Windows did not return gamepad driver status in time; support remains unconfirmed.' }; }
 }
 async function addJob(kind, child, owner) {
   const id = crypto.randomUUID();
