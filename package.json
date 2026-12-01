@@ -1,6 +1,6 @@
 {
   "name": "pc-anywhere",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Private remote access to your Windows PC from your phone or laptop.",
   "author": "PC Anywhere",
   "homepage": "https://pcanywhere2.vercel.app/",
@@ -19,7 +19,7 @@
     "package:desktop:mac": "sh scripts/build-icon-mac.sh && node node_modules/electron/install.js && npm run build && electron-builder --mac dmg --universal --publish never",
     "package:desktop:linux": "node node_modules/electron/install.js && npm run build && electron-builder --linux deb --x64 --publish never",
     "package:zip": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
-    "release": "node scripts/download-sunshine.mjs && node scripts/download-vigem.mjs && npm run build:host && npm run package:desktop:win && npm run package:zip"
+    "release": "node scripts/download-sunshine.mjs && node scripts/download-vigem.mjs && npm run package:desktop:win && npm run build:host && npm run package:zip"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
