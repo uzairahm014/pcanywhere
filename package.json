@@ -1,6 +1,6 @@
 {
   "name": "pc-anywhere",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Private remote access to your Windows PC from your phone or laptop.",
   "author": "PC Anywhere",
   "homepage": "https://pcanywhere2.vercel.app/",
@@ -67,6 +67,7 @@
     },
     "mac": {
       "icon": "public/icon.icns",
+      "x64ArchFiles": "**/node_modules/@esbuild/darwin-x64/**",
       "target": [
         {
           "target": "dmg",

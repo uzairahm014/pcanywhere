@@ -18,7 +18,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run release
+      - name: Build Windows release with transient download retries
+        shell: pwsh
+        run: |
+          $attempt = 0
+          do {
+            $attempt += 1
+            npm run release
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            if ($attempt -lt 3) {
+              Write-Warning "Release packaging failed on attempt $attempt of 3; retrying."
+              Start-Sleep -Seconds (5 * $attempt)
+            }
+          } while ($attempt -lt 3)
+          exit $LASTEXITCODE
       - uses: actions/upload-artifact@v7
         with:
           name: pc-anywhere-windows-host
