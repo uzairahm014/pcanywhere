@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/app/assets/:path*", "destination": "/assets/:path*" },
+    { "source": "/app/manifest.webmanifest", "destination": "/manifest.webmanifest" },
+    { "source": "/app/sw.js", "destination": "/sw.js" },
+    { "source": "/app/icon.svg", "destination": "/icon.svg" },
+    { "source": "/app/icon-192.png", "destination": "/icon-192.png" },
+    { "source": "/app/icon-512.png", "destination": "/icon-512.png" },
+    { "source": "/app/apple-touch-icon.png", "destination": "/apple-touch-icon.png" },
+    { "source": "/app/:path*", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

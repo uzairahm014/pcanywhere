@@ -1,0 +1,101 @@
+{
+  "name": "pc-anywhere",
+  "version": "1.0.0",
+  "description": "Private remote access to your Windows PC from your phone or laptop.",
+  "author": "PC Anywhere",
+  "homepage": "https://pcanywhere2.vercel.app/",
+  "desktopName": "com.pcanywhere.client",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "build:host": "node scripts/build-host.mjs",
+    "package:desktop": "node node_modules/electron/install.js && electron-builder",
+    "package:desktop:win": "node node_modules/electron/install.js && npm run build && electron-builder --win nsis --x64",
+    "package:desktop:mac": "sh scripts/build-icon-mac.sh && node node_modules/electron/install.js && npm run build && electron-builder --mac dmg --universal",
+    "package:desktop:linux": "node node_modules/electron/install.js && npm run build && electron-builder --linux deb --x64",
+    "package:zip": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
+    "release": "node scripts/download-sunshine.mjs && node scripts/download-vigem.mjs && npm run build:host && npm run package:desktop:win && npm run package:zip"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "lucide-react": "^0.555.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "vite": "^7.2.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.pcanywhere.client",
+    "productName": "PC Anywhere",
+    "asar": true,
+    "directories": {
+      "output": "desktop-release"
+    },
+    "files": [
+      "desktop/**",
+      "dist/**",
+      "package.json"
+    ],
+    "artifactName": "PC-ANYWHERE-CLIENT-${os}-${arch}.${ext}",
+    "win": {
+      "icon": "public/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PC-ANYWHERE-CLIENT-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "icon": "public/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": null
+    },
+    "linux": {
+      "icon": "public/icon-512.png",
+      "syncDesktopName": true,
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility;Network;",
+      "maintainer": "PC Anywhere"
+    }
+  },
+  "allowScripts": {
+    "electron@45.5.0": true,
+    "esbuild@0.28.2": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

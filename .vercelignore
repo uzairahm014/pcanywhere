@@ -1,0 +1,17 @@
+.git/
+.vercel/
+node_modules/
+dist/
+desktop-release/
+outputs/
+work/
+host/
+installer/
+desktop/
+tests/
+scripts/
+.github/
+*.zip
+*.exe
+*.dmg
+*.deb

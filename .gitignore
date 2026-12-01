@@ -1,0 +1,13 @@
+node_modules/
+dist/
+desktop-release/
+outputs/
+work/
+host/dist/
+.vercel/
+.env
+.env.*
+!.env.example
+
+.vercel
+.env*
