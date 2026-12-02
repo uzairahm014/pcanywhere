@@ -10,13 +10,20 @@ if (-not $WhatIfPreference) {
 }
 
 $tailscale = Get-Command tailscale.exe -ErrorAction SilentlyContinue
+if (-not $tailscale) {
+  $candidate = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+  if (Test-Path -LiteralPath $candidate) { $tailscale = @{ Source = $candidate } }
+}
 if (-not $KeepTailnetRoutes -and $tailscale) {
+  $servePortFile = Join-Path $root 'TailscaleServePort.txt'
+  $servePort = 443
+  if (Test-Path -LiteralPath $servePortFile) { [void][int]::TryParse((Get-Content -LiteralPath $servePortFile -Raw),[ref]$servePort) }
   $routeStatus = (& $tailscale.Source serve status 2>&1 | Out-String)
   if ($routeStatus -match '/agent|/app|127\.0\.0\.1:8000') {
-    Write-Host 'Removing the three PC Anywhere Tailscale Serve paths only…'
-    & $tailscale.Source serve --bg --https=443 --set-path=/agent off 2>$null | Out-Null
-    & $tailscale.Source serve --bg --https=443 --set-path=/app off 2>$null | Out-Null
-    if ($routeStatus -match 'http://127\.0\.0\.1:8000') { & $tailscale.Source serve --bg --https=443 off 2>$null | Out-Null }
+    Write-Host 'Removing the PC Anywhere routes from its dedicated Tailscale Serve port…'
+    & $tailscale.Source serve --bg --https=$servePort --set-path=/agent off 2>$null | Out-Null
+    & $tailscale.Source serve --bg --https=$servePort --set-path=/app off 2>$null | Out-Null
+    if ($routeStatus -match "https://[^\s:]+:$servePort" -or $routeStatus -match 'http://127\.0\.0\.1:8000') { & $tailscale.Source serve --bg --https=$servePort off 2>$null | Out-Null }
   }
 }
 

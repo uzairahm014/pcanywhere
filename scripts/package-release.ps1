@@ -38,7 +38,7 @@ Copy-Item -Path (Join-Path $webDist '*') -Destination (Join-Path $payloadRoot 'w
 Copy-Item -LiteralPath $sunshineArchive -Destination (Join-Path $payloadRoot 'Sunshine-WebRTC-Windows-AMD64-lite.zip')
 Copy-Item -LiteralPath $vigemInstaller -Destination (Join-Path $payloadRoot 'ViGEmBus-Setup.exe')
 Copy-Item -LiteralPath $vigemLicense -Destination (Join-Path $payloadRoot 'ViGEmBus-LICENSE.txt')
-foreach ($name in @('Install-PCAnywhere.ps1','Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Uninstall-PCAnywhere.ps1','sunshine.conf','apps.json')) {
+foreach ($name in @('Install-PCAnywhere.ps1','Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Complete-SetupWhenOnline.ps1','Keep-PC-Awake.ps1','Uninstall-PCAnywhere.ps1','sunshine.conf','apps.json')) {
   Copy-Item -LiteralPath (Join-Path $projectRoot "installer\$name") -Destination (Join-Path $payloadRoot $name)
 }
 

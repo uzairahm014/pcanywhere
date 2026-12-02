@@ -3,6 +3,32 @@ $root = Join-Path $env:LOCALAPPDATA 'PCAnywhere'
 $logDir = Join-Path $root 'logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
+# Keep the remote host reachable while it is plugged in, but let Windows sleep
+# normally on battery. This is a user-session power request, not a power-plan edit.
+$awakeScript = Join-Path $root 'Keep-PC-Awake.ps1'
+$awakePidFile = Join-Path $logDir 'keep-awake.pid'
+$awakePid = 0
+if (Test-Path -LiteralPath $awakePidFile) { [void][int]::TryParse((Get-Content -LiteralPath $awakePidFile -Raw),[ref]$awakePid) }
+$awakeProcess = if ($awakePid -gt 0) { Get-CimInstance Win32_Process -Filter "ProcessId=$awakePid" -ErrorAction SilentlyContinue } else { $null }
+if (-not $awakeProcess -or $awakeProcess.CommandLine -notmatch 'Keep-PC-Awake\.ps1') {
+  if ((Test-Path -LiteralPath $awakeScript) -and $awakePid -gt 0) { Remove-Item -LiteralPath $awakePidFile -Force -ErrorAction SilentlyContinue }
+  if (Test-Path -LiteralPath $awakeScript) {
+    $powerProcess = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"`"$awakeScript`"") -WindowStyle Hidden -PassThru
+    Set-Content -LiteralPath $awakePidFile -Value $powerProcess.Id -Encoding ASCII
+  }
+}
+
+$setupWatcher = Join-Path $root 'Complete-SetupWhenOnline.ps1'
+$watcherPidFile = Join-Path $logDir 'setup-watcher.pid'
+$watcherPid = 0
+if (Test-Path -LiteralPath $watcherPidFile) { [void][int]::TryParse((Get-Content -LiteralPath $watcherPidFile -Raw),[ref]$watcherPid) }
+$watcherProcess = if ($watcherPid -gt 0) { Get-CimInstance Win32_Process -Filter "ProcessId=$watcherPid" -ErrorAction SilentlyContinue } else { $null }
+if ((Test-Path -LiteralPath $setupWatcher) -and (-not $watcherProcess -or $watcherProcess.CommandLine -notmatch 'Complete-SetupWhenOnline\.ps1')) {
+  if ($watcherPid -gt 0) { Remove-Item -LiteralPath $watcherPidFile -Force -ErrorAction SilentlyContinue }
+  $watcher = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"`"$setupWatcher`"") -WindowStyle Hidden -PassThru
+  Set-Content -LiteralPath $watcherPidFile -Value $watcher.Id -Encoding ASCII
+}
+
 $agentExe = Join-Path $root 'pc-anywhere-host.exe'
 $agentProcess = Get-CimInstance Win32_Process -Filter "Name='pc-anywhere-host.exe'" -ErrorAction SilentlyContinue
 if ((Test-Path $agentExe) -and -not $agentProcess) {

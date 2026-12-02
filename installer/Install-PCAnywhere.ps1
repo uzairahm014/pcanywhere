@@ -74,7 +74,7 @@ if (-not $vigemService -or $vigemService.State -ne 'Running') {
 
 $startupScript = Join-Path $installRoot 'Start-PCAnywhere.ps1'
 $stopScript = Join-Path $installRoot 'Stop-PCAnywhere.ps1'
-foreach ($scriptName in @('Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Uninstall-PCAnywhere.ps1')) {
+foreach ($scriptName in @('Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Complete-SetupWhenOnline.ps1','Keep-PC-Awake.ps1','Uninstall-PCAnywhere.ps1')) {
   Copy-Item -LiteralPath (Join-Path $PSScriptRoot $scriptName) -Destination (Join-Path $installRoot $scriptName) -Force
 }
 
@@ -147,4 +147,4 @@ if (-not $SkipStart) { Start-Process 'https://127.0.0.1:48191' -ErrorAction Sile
 $existingSunshine = Get-CimInstance Win32_Process -Filter "Name='sunshine.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and -not $_.ExecutablePath.StartsWith($portableRoot,[System.StringComparison]::OrdinalIgnoreCase) }
 $streamState = if ($existingSunshine) { 'Your existing Sunshine service and settings were left untouched. PC Anywhere starts its separate WebRTC-only host on dedicated ports.' } else { 'The separate WebRTC streaming host was started in your Windows user session.' }
 Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.MessageBox]::Show("PC Anywhere is installed for your Windows account.`n`n$gamepadInstallState`n`n$tailscaleInstallState`n`n$streamState`n`nSunshine's local setup page was opened. On first use, create a Sunshine username and password there. Keep them private; PC Anywhere will use Sunshine's own device approval.`n`nOn your phone, install Tailscale from its app store and sign in to the same account. Approve the phone's VPN prompt. USB is optional; Windows cannot silently install or approve apps on iPhone or Android.`n`nWhen both devices show connected, open Start Menu → PC Anywhere → Finish Remote Setup. Windows will ask you to approve the private network routes.",'PC Anywhere setup',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
+[System.Windows.Forms.MessageBox]::Show("PC Anywhere is installed for your Windows account.`n`n$gamepadInstallState`n`n$tailscaleInstallState`n`n$streamState`n`nSunshine's local setup page is open. Create its username and password once. When you sign in to Tailscale on this PC, PC Anywhere will automatically request the private network approval and open the phone-pairing page. On your phone, install Tailscale from its app store, sign in to the same account and approve its VPN prompt; then scan the pairing QR shown on this PC. USB is optional. PC Anywhere keeps the host awake on AC power and lets it sleep on battery.",'PC Anywhere setup',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
