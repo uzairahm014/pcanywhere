@@ -9,7 +9,7 @@ function configuredRepository() {
 }
 
 export default async function handler(_request, response) {
-  response.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900');
+  response.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
   const repository = configuredRepository();
   if (!repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
     response.status(200).json({ published: false, reason: 'repository_not_configured', assets: [] });

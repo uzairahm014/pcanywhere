@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Check, CircleHelp, Cloud, Download, ExternalLink, Gamepad2, Globe2, LockKeyhole, Monitor, Smartphone, Sparkles, Wifi } from 'lucide-react';
 import BrandMark from './BrandMark.jsx';
+import packageMetadata from '../package.json';
 import './landing.css';
 
 const ROUTES = { '/': 'home', '/setup': 'setup', '/consoles': 'consoles', '/releases': 'releases' };
@@ -19,7 +20,7 @@ export default function Landing() {
   useEffect(() => {
     if (route !== 'releases' || release.loading || release.checked) return;
     setRelease((value) => ({ ...value, loading: true }));
-    fetch('/api/releases', { headers: { Accept: 'application/json' } })
+    fetch(`/api/releases?clientVersion=${encodeURIComponent(packageMetadata.version)}`, { headers: { Accept: 'application/json' } })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error('Release list unavailable')))
       .then((value) => setRelease({ loading: false, checked: true, published: Boolean(value.published), version: value.version || '', assets: value.assets || [], url: value.url || '' }))
       .catch(() => setRelease({ loading: false, checked: true, published: false, version: '', assets: [], url: '' }));

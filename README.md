@@ -31,7 +31,7 @@ Pairing approvals are shown on the PC. The host stores only hashes of app bearer
 
 The repository's `vercel.json` pins the Vite framework, `npm ci` install, `npm run build` command, and `dist` output directory. Set Vercel's Root Directory to the folder containing `package.json` and `vercel.json`; the deployment serves the landing page at `/`, the client at `/app/`, and the serverless health, capability, and release endpoints under `/api/`. The downloads page reads the latest assets from the linked public GitHub repository using Vercel's repository environment values. The actual Windows host API stays on your PC because it needs that PC’s drives, clipboard, applications, and interactive desktop. From the PWA, connect directly to its private Tailscale HTTPS name; the WebRTC media stream does not pass through Vercel.
 
-Push a version tag such as `v1.0.7` to GitHub to run `.github/workflows/release.yml`. It builds the Windows host package and desktop clients on Windows, macOS, and Linux runners, then attaches the files and SHA-256 checksums to the GitHub release. The website's downloads page lists those release assets after Vercel deploys the commit.
+Push a version tag such as `v1.0.8` to GitHub to run `.github/workflows/release.yml`. It builds the Windows host package and desktop clients on Windows, macOS, and Linux runners, then attaches the files and SHA-256 checksums to the GitHub release. The website's downloads page lists those release assets after Vercel deploys the commit.
 
 The macOS DMG and Linux DEB are **desktop clients**, not Windows host installers. They let a laptop connect to an already configured Windows PC. Only the Windows host package installs the local streaming and file-management agent.
 
