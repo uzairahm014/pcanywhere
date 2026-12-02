@@ -156,13 +156,33 @@ $getSha256 = {
 $desktopPackages = Get-ChildItem -LiteralPath (Split-Path $desktopClient) -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^PC-ANYWHERE-CLIENT-.*\.(exe|dmg|deb)$' }
 foreach ($package in $desktopPackages) { Copy-Item -LiteralPath $package.FullName -Destination (Join-Path $releaseRoot $package.Name) -Force }
 $hashes = Get-ChildItem -LiteralPath $releaseRoot -File | Sort-Object Name | ForEach-Object { "$(& $getSha256 $_.FullName)  $($_.Name)" }
-$hashes += "$(& $getSha256 (Join-Path $payloadRoot 'Sunshine-WebRTC-Windows-AMD64-lite.zip'))  Sunshine-WebRTC-Windows-AMD64-lite.zip"
-$hashes += "$(& $getSha256 (Join-Path $payloadRoot 'ViGEmBus-Setup.exe'))  ViGEmBus-Setup.exe"
 Set-Content -LiteralPath (Join-Path $releaseRoot 'SHA256SUMS.txt') -Value $hashes -Encoding ASCII
 
 $outerZip = Join-Path $outputs 'PC-ANYWHERE-RELEASE.zip'
 $outerSetup = Join-Path $outputs 'PC-ANYWHERE-SETUP.exe'
 Compress-Archive -Path (Join-Path $releaseRoot '*') -DestinationPath $outerZip -CompressionLevel Optimal -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$releaseArchive = [System.IO.Compression.ZipFile]::OpenRead($outerZip)
+try {
+  $archiveEntries = @{}
+  foreach ($entry in $releaseArchive.Entries) { $archiveEntries[$entry.FullName] = $entry }
+  $checksumsEntry = $archiveEntries['SHA256SUMS.txt']
+  if (-not $checksumsEntry) { throw 'The release ZIP is missing its checksum file.' }
+  $reader = [System.IO.StreamReader]::new($checksumsEntry.Open())
+  try { $archiveChecksums = $reader.ReadToEnd() -split "`r?`n" }
+  finally { $reader.Dispose() }
+  foreach ($line in $archiveChecksums) {
+    if (-not $line) { continue }
+    if ($line -notmatch '^([0-9a-f]{64})  (.+)$') { throw "Invalid release ZIP checksum line: $line" }
+    $entry = $archiveEntries[$Matches[2]]
+    if (-not $entry) { throw "The release ZIP checksum target is missing: $($Matches[2])" }
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    $stream = $entry.Open()
+    try { $entryHash = -join ($algorithm.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) }
+    finally { $stream.Dispose(); $algorithm.Dispose() }
+    if ($entryHash -ne $Matches[1]) { throw "The release ZIP checksum did not match: $($Matches[2])" }
+  }
+} finally { $releaseArchive.Dispose() }
 Copy-Item -LiteralPath $setupExe -Destination $outerSetup -Force
 Copy-Item -LiteralPath (Join-Path $releaseRoot 'ViGEmBus-LICENSE.txt') -Destination (Join-Path $outputs 'ViGEmBus-LICENSE.txt') -Force
 foreach ($name in @('PC-ANYWHERE-SOURCE.zip','PC-ANYWHERE-FRONTEND.zip','PC-ANYWHERE-BACKEND.zip','SHA256SUMS.txt')) {
