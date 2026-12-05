@@ -49,6 +49,7 @@ test('Windows host health, authorization, drive file operations and safe deletio
 
   const health = await fetch(`${origin}/health`).then((response) => response.json());
   assert.equal(health.ok, true);
+  assert.equal(typeof health.version, 'string');
   const unauthorised = await fetch(`${origin}/api/v1/status`);
   assert.equal(unauthorised.status, 401);
 

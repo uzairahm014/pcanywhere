@@ -8,6 +8,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 
+const APP_VERSION = process.env.PCAW_VERSION || '__PCAW_VERSION__';
 const PORT = Number(process.env.PCAW_PORT || 47831);
 const HOST = '127.0.0.1';
 const DATA_DIR = process.env.PCAW_DATA_DIR || path.join(process.env.LOCALAPPDATA || os.homedir(), 'PCAnywhere', 'data');
@@ -203,7 +204,7 @@ async function handleApi(req, res, url) {
   const pathname = route;
   if (pathname === '/api/v1/status' && req.method === 'GET') {
     const [gpu, virtualGamepad] = await Promise.all([gpuInfo(), virtualGamepadInfo()]);
-    jsonReply(res, 200, { pcName: os.hostname(), os: `${os.type()} ${os.release()}`, cpu: os.cpus()[0]?.model || '', memoryBytes: os.totalmem(), ...gpu, virtualGamepad, sunshine: 'Use the separate Sunshine WebRTC host', signedInUser: os.userInfo().username, deviceName: device.name, appVersion: '1.0.8', hostTime: new Date().toISOString() }); return;
+    jsonReply(res, 200, { pcName: os.hostname(), os: `${os.type()} ${os.release()}`, cpu: os.cpus()[0]?.model || '', memoryBytes: os.totalmem(), ...gpu, virtualGamepad, sunshine: 'Use the separate Sunshine WebRTC host', signedInUser: os.userInfo().username, deviceName: device.name, appVersion: APP_VERSION, hostTime: new Date().toISOString() }); return;
   }
   if (pathname === '/api/v1/drives' && req.method === 'GET') { jsonReply(res, 200, { drives: await drives() }); return; }
   if (pathname === '/api/v1/files' && req.method === 'GET') {
@@ -395,7 +396,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
-    if (url.pathname === '/health' || url.pathname === '/agent/health') { jsonReply(res, 200, { ok: true, name: 'PC Anywhere host', version: '1.0.8' }); return; }
+    if (url.pathname === '/health' || url.pathname === '/agent/health') { jsonReply(res, 200, { ok: true, name: 'PC Anywhere host', version: APP_VERSION }); return; }
     if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/agent/api/')) { await handleApi(req, res, url); return; }
     if (url.pathname === '/app' || url.pathname.startsWith('/app/') || url.pathname.startsWith('/assets/') || ['/','/index.html','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/sw.js','/favicon.ico'].includes(url.pathname)) { staticFile(req, res, url); return; }
     jsonReply(res, 404, { error: 'Unknown PC Anywhere route.' });

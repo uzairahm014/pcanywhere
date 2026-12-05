@@ -1,3 +1,4 @@
+param([string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
 function Get-Sha256Hex([string]$path) {
   $algorithm = [System.Security.Cryptography.SHA256]::Create()
@@ -5,8 +6,17 @@ function Get-Sha256Hex([string]$path) {
   try { -join ($algorithm.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) }
   finally { $stream.Dispose(); $algorithm.Dispose() }
 }
+function Set-PowerShellUtf8Bom([string]$path) {
+  $text = [System.IO.File]::ReadAllText($path,[System.Text.Encoding]::UTF8)
+  [System.IO.File]::WriteAllText($path,$text,[System.Text.UTF8Encoding]::new($true))
+}
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $outputs = Join-Path $projectRoot 'outputs'
+if (-not [string]::IsNullOrWhiteSpace($OutputDirectory)) {
+  $outputs = [System.IO.Path]::GetFullPath((Join-Path $projectRoot $OutputDirectory))
+  $projectPrefix = $projectRoot.TrimEnd('\','/') + [System.IO.Path]::DirectorySeparatorChar
+  if (-not $outputs.StartsWith($projectPrefix,[System.StringComparison]::OrdinalIgnoreCase)) { throw 'The output directory must stay inside the project folder.' }
+}
 $workRoot = Join-Path $projectRoot 'work'
 $sunshineArchive = Join-Path $workRoot 'Sunshine-Windows-AMD64-lite.zip'
 $vigemInstaller = Join-Path $workRoot 'dependencies\ViGEmBus_1.22.0_x64_x86_arm64.exe'
@@ -41,10 +51,12 @@ Copy-Item -LiteralPath $vigemLicense -Destination (Join-Path $payloadRoot 'ViGEm
 foreach ($name in @('Install-PCAnywhere.ps1','Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Complete-SetupWhenOnline.ps1','Keep-PC-Awake.ps1','Uninstall-PCAnywhere.ps1','sunshine.conf','apps.json')) {
   Copy-Item -LiteralPath (Join-Path $projectRoot "installer\$name") -Destination (Join-Path $payloadRoot $name)
 }
+Get-ChildItem -LiteralPath $payloadRoot -Filter '*.ps1' -File | ForEach-Object { Set-PowerShellUtf8Bom $_.FullName }
 
 $installerPayload = Join-Path $iexpressRoot 'PC-ANYWHERE-INSTALL-PAYLOAD.zip'
 Compress-Archive -Path (Join-Path $payloadRoot '*') -DestinationPath $installerPayload -CompressionLevel Optimal -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot 'installer\SetupBootstrap.ps1') -Destination (Join-Path $iexpressRoot 'SetupBootstrap.ps1')
+Set-PowerShellUtf8Bom (Join-Path $iexpressRoot 'SetupBootstrap.ps1')
 $setupExe = Join-Path $releaseRoot 'PC-ANYWHERE-SETUP.exe'
 $sedPath = Join-Path $stageRoot 'PC-ANYWHERE-SETUP.sed'
 $sed = @"
@@ -93,6 +105,7 @@ $sourceDirs = @('src','api','public','scripts','tests','installer','desktop','.g
 foreach ($directory in $sourceDirs) {
   Copy-Item -LiteralPath (Join-Path $projectRoot $directory) -Destination $sourceRoot -Recurse -Force
 }
+Get-ChildItem -LiteralPath $sourceRoot -Filter '*.ps1' -File -Recurse | ForEach-Object { Set-PowerShellUtf8Bom $_.FullName }
 New-Item -ItemType Directory -Force -Path (Join-Path $sourceRoot 'host') | Out-Null
 Copy-Item -LiteralPath (Join-Path $projectRoot 'host\agent.cjs') -Destination (Join-Path $sourceRoot 'host\agent.cjs')
 foreach ($file in @('index.html','icon.svg','vite.config.js','vercel.json','.vercelignore','.gitignore','package.json','package-lock.json','README.md','LICENSE','THIRD-PARTY-NOTICES.md')) {
@@ -123,6 +136,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $backendRoot 'scripts') | O
 foreach ($file in @('build-host.mjs','download-sunshine.mjs','download-vigem.mjs')) {
   Copy-Item -LiteralPath (Join-Path $projectRoot "scripts\$file") -Destination (Join-Path $backendRoot "scripts\$file") -Force
 }
+Get-ChildItem -LiteralPath $backendRoot -Filter '*.ps1' -File -Recurse | ForEach-Object { Set-PowerShellUtf8Bom $_.FullName }
 foreach ($file in @('README.md','LICENSE','THIRD-PARTY-NOTICES.md')) {
   Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $backendRoot -Force
 }

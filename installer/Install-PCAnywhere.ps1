@@ -46,7 +46,6 @@ foreach ($setting in @(@{ Name='gamepad_driver'; Value='all' },@{ Name='gamepad'
 }
 Set-Content -LiteralPath $configPath -Value $sunshineConfig -Encoding UTF8
 
-Add-Type -AssemblyName System.Windows.Forms
 $gamepadInstallState = 'The Xbox 360 virtual gamepad driver is installed.'
 $vigemSetup = Join-Path $PayloadRoot 'ViGEmBus-Setup.exe'
 $vigemService = Get-CimInstance Win32_SystemDriver -Filter "Name='ViGEmBus'" -ErrorAction SilentlyContinue
@@ -112,7 +111,7 @@ $tailscaleInstallState = ''
 if (-not $tailscaleCli) {
   $runningInstaller = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'tailscale-setup*.exe' -or $_.CommandLine -match 'tailscale-setup[^\s]*\.exe' } | Select-Object -First 1
   if ($runningInstaller) {
-    $tailscaleInstallState = 'A Tailscale installer is already open. Finish its prompts, sign in on this PC, then use Start Menu → PC Anywhere → Finish Remote Setup.'
+    $tailscaleInstallState = 'A Tailscale installer is already open. Finish its prompts, sign in on this PC, then use Start Menu -> PC Anywhere -> Finish Remote Setup.'
   } else {
     $tailscaleInstaller = Join-Path $env:TEMP 'PCAnywhere-Tailscale-Setup.exe'
     try {
@@ -128,7 +127,7 @@ if (-not $tailscaleCli) {
       if (-not $tailscaleCli) { throw 'Tailscale setup finished but the command line client was not found. Restart Windows and try Finish Remote Setup.' }
       $tailscaleInstallState = 'Tailscale was installed and its sign-in window is ready. Sign in with the same account you will use on your phone.'
     } catch {
-      $tailscaleInstallState = "Tailscale could not be installed automatically: $($_.Exception.Message) Install it from https://tailscale.com/download, then use Start Menu → PC Anywhere → Finish Remote Setup."
+      $tailscaleInstallState = "Tailscale could not be installed automatically: $($_.Exception.Message) Install it from https://tailscale.com/download, then use Start Menu -> PC Anywhere -> Finish Remote Setup."
     } finally {
       Remove-Item -LiteralPath $tailscaleInstaller -Force -ErrorAction SilentlyContinue
     }
@@ -146,5 +145,5 @@ if (-not $SkipStart) { & $startupScript }
 if (-not $SkipStart) { Start-Process 'https://127.0.0.1:48191' -ErrorAction SilentlyContinue }
 $existingSunshine = Get-CimInstance Win32_Process -Filter "Name='sunshine.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.ExecutablePath -and -not $_.ExecutablePath.StartsWith($portableRoot,[System.StringComparison]::OrdinalIgnoreCase) }
 $streamState = if ($existingSunshine) { 'Your existing Sunshine service and settings were left untouched. PC Anywhere starts its separate WebRTC-only host on dedicated ports.' } else { 'The separate WebRTC streaming host was started in your Windows user session.' }
-Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.MessageBox]::Show("PC Anywhere is installed for your Windows account.`n`n$gamepadInstallState`n`n$tailscaleInstallState`n`n$streamState`n`nSunshine's local setup page is open. Create its username and password once. When you sign in to Tailscale on this PC, PC Anywhere will automatically request the private network approval and open the phone-pairing page. On your phone, install Tailscale from its app store, sign in to the same account and approve its VPN prompt; then scan the pairing QR shown on this PC. USB is optional. PC Anywhere keeps the host awake on AC power and lets it sleep on battery.",'PC Anywhere setup',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
+$setupMessage = "PC Anywhere is installed for your Windows account.`n`n$gamepadInstallState`n`n$tailscaleInstallState`n`n$streamState`n`nSunshine's local setup page is open. Create its username and password once. When you sign in to Tailscale on this PC, PC Anywhere will automatically request the private network approval and open the phone-pairing page. On your phone, install Tailscale from its app store, sign in to the same account and approve its VPN prompt; then scan the pairing QR shown on this PC. USB is optional. PC Anywhere keeps the host awake on AC power and lets it sleep on battery."
+[void]$shell.Popup($setupMessage,30,'PC Anywhere setup',64)
