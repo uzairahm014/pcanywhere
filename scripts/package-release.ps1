@@ -19,6 +19,7 @@ if (-not [string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $workRoot = Join-Path $projectRoot 'work'
 $sunshineArchive = Join-Path $workRoot 'Sunshine-Windows-AMD64-lite.zip'
+$sunshineMetadata = Join-Path $workRoot 'Sunshine-WebRTC-ARCHIVE.txt'
 $vigemInstaller = Join-Path $workRoot 'dependencies\ViGEmBus_1.22.0_x64_x86_arm64.exe'
 $vigemLicense = Join-Path $workRoot 'dependencies\ViGEmBus-LICENSE.txt'
 $hostExe = Join-Path $projectRoot 'host\dist\pc-anywhere-host.exe'
@@ -33,7 +34,7 @@ $frontendRoot = Join-Path $stageRoot 'frontend-source'
 $backendRoot = Join-Path $stageRoot 'backend-source'
 $releaseRoot = Join-Path $stageRoot 'release-files'
 
-foreach ($required in @($sunshineArchive,$vigemInstaller,$vigemLicense,$hostExe,(Join-Path $webDist 'index.html'),$iexpress)) {
+foreach ($required in @($sunshineArchive,$sunshineMetadata,$vigemInstaller,$vigemLicense,$hostExe,(Join-Path $webDist 'index.html'),$iexpress)) {
   if (-not (Test-Path -LiteralPath $required)) { throw "Required release input is missing: $required" }
 }
 $vigemHash = Get-Sha256Hex $vigemInstaller
@@ -46,6 +47,7 @@ Copy-Item -LiteralPath $hostExe -Destination (Join-Path $payloadRoot 'pc-anywher
 New-Item -ItemType Directory -Force -Path (Join-Path $payloadRoot 'web') | Out-Null
 Copy-Item -Path (Join-Path $webDist '*') -Destination (Join-Path $payloadRoot 'web') -Recurse -Force
 Copy-Item -LiteralPath $sunshineArchive -Destination (Join-Path $payloadRoot 'Sunshine-WebRTC-Windows-AMD64-lite.zip')
+Copy-Item -LiteralPath $sunshineMetadata -Destination (Join-Path $payloadRoot 'Sunshine-WebRTC-ARCHIVE.txt')
 Copy-Item -LiteralPath $vigemInstaller -Destination (Join-Path $payloadRoot 'ViGEmBus-Setup.exe')
 Copy-Item -LiteralPath $vigemLicense -Destination (Join-Path $payloadRoot 'ViGEmBus-LICENSE.txt')
 foreach ($name in @('Install-PCAnywhere.ps1','Start-PCAnywhere.ps1','Stop-PCAnywhere.ps1','Setup-Tailnet.ps1','Complete-SetupWhenOnline.ps1','Keep-PC-Awake.ps1','Uninstall-PCAnywhere.ps1','sunshine.conf','apps.json')) {
@@ -112,6 +114,7 @@ foreach ($file in @('index.html','icon.svg','vite.config.js','vercel.json','.ver
   Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination (Join-Path $sourceRoot $file)
 }
 Copy-Item -LiteralPath $vigemLicense -Destination (Join-Path $sourceRoot 'ViGEmBus-LICENSE.txt') -Force
+Copy-Item -LiteralPath $sunshineMetadata -Destination (Join-Path $sourceRoot 'Sunshine-WebRTC-ARCHIVE.txt') -Force
 $sourceZip = Join-Path $releaseRoot 'PC-ANYWHERE-SOURCE.zip'
 Compress-Archive -Path (Join-Path $sourceRoot '*') -DestinationPath $sourceZip -CompressionLevel Optimal -Force
 
@@ -128,6 +131,7 @@ Copy-Item -LiteralPath $hostExe -Destination (Join-Path $backendRoot 'pc-anywher
 New-Item -ItemType Directory -Force -Path (Join-Path $backendRoot 'web') | Out-Null
 Copy-Item -Path (Join-Path $webDist '*') -Destination (Join-Path $backendRoot 'web') -Recurse -Force
 Copy-Item -LiteralPath $sunshineArchive -Destination (Join-Path $backendRoot 'Sunshine-WebRTC-Windows-AMD64-lite.zip') -Force
+Copy-Item -LiteralPath $sunshineMetadata -Destination (Join-Path $backendRoot 'Sunshine-WebRTC-ARCHIVE.txt') -Force
 Copy-Item -LiteralPath $vigemInstaller -Destination (Join-Path $backendRoot 'ViGEmBus-Setup.exe') -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot 'installer\sunshine.conf') -Destination (Join-Path $backendRoot 'sunshine.conf') -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot 'installer\apps.json') -Destination (Join-Path $backendRoot 'apps.json') -Force
@@ -160,6 +164,7 @@ Compress-Archive -Path (Join-Path $backendRoot '*') -DestinationPath $backendZip
 
 foreach ($file in @('README.md','LICENSE','THIRD-PARTY-NOTICES.md')) { Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination (Join-Path $releaseRoot $file) }
 Copy-Item -LiteralPath $vigemLicense -Destination (Join-Path $releaseRoot 'ViGEmBus-LICENSE.txt')
+Copy-Item -LiteralPath $sunshineMetadata -Destination (Join-Path $releaseRoot 'Sunshine-WebRTC-ARCHIVE.txt') -Force
 $getSha256 = {
   param([string]$path)
   $algorithm = [System.Security.Cryptography.SHA256]::Create()
@@ -202,8 +207,9 @@ Copy-Item -LiteralPath (Join-Path $releaseRoot 'ViGEmBus-LICENSE.txt') -Destinat
 foreach ($name in @('PC-ANYWHERE-SOURCE.zip','PC-ANYWHERE-FRONTEND.zip','PC-ANYWHERE-BACKEND.zip','SHA256SUMS.txt')) {
   Copy-Item -LiteralPath (Join-Path $releaseRoot $name) -Destination (Join-Path $outputs $name) -Force
 }
+Copy-Item -LiteralPath $sunshineMetadata -Destination (Join-Path $outputs 'Sunshine-WebRTC-ARCHIVE.txt') -Force
 Get-ChildItem -LiteralPath $releaseRoot -File | Where-Object { $_.Name -match '^PC-ANYWHERE-CLIENT-.*\.(exe|dmg|deb)$' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $outputs $_.Name) -Force }
-$outputHashes = Get-ChildItem -LiteralPath $outputs -File | Where-Object { $_.Name -clike 'PC-ANYWHERE-*' -or $_.Name -ceq 'ViGEmBus-LICENSE.txt' } | Sort-Object Name | ForEach-Object { "$(& $getSha256 $_.FullName)  $($_.Name)" }
+$outputHashes = Get-ChildItem -LiteralPath $outputs -File | Where-Object { $_.Name -clike 'PC-ANYWHERE-*' -or $_.Name -ceq 'ViGEmBus-LICENSE.txt' -or $_.Name -ceq 'Sunshine-WebRTC-ARCHIVE.txt' } | Sort-Object Name | ForEach-Object { "$(& $getSha256 $_.FullName)  $($_.Name)" }
 Set-Content -LiteralPath (Join-Path $outputs 'SHA256SUMS.txt') -Value $outputHashes -Encoding ASCII
 
 $resolvedStage = (Resolve-Path $stageRoot).Path

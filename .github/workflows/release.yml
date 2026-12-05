@@ -20,6 +20,8 @@ jobs:
       - run: npm test
       - name: Build Windows release with transient download retries
         shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $attempt = 0
           do {
@@ -41,6 +43,7 @@ jobs:
             outputs/PC-ANYWHERE-SOURCE.zip
             outputs/PC-ANYWHERE-FRONTEND.zip
             outputs/PC-ANYWHERE-BACKEND.zip
+            outputs/Sunshine-WebRTC-ARCHIVE.txt
             outputs/SHA256SUMS.txt
 
   desktop-clients:

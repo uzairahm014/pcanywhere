@@ -4,12 +4,11 @@ PC Anywhere’s own source is distributed under the MIT License in `LICENSE`.
 
 ## Sunshine WebRTC
 
-The Windows setup payload bundles the official `Sunshine-Windows-AMD64-lite.zip` asset from the OpenstreamCo Sunshine-Web-RTC release `v2026.1124.224937`:
+The Windows setup payload bundles the official `Sunshine-Windows-AMD64-lite.zip` asset from the latest published OpenstreamCo Sunshine-Web-RTC release. The release build verifies GitHub's published SHA-256 digest and records the exact tag, URL, and digest in `Sunshine-WebRTC-ARCHIVE.txt`.
 
-- Release: https://github.com/OpenstreamCo/Sunshine-Web-RTC/releases/tag/v2026.1124.224937
+- Releases: https://github.com/OpenstreamCo/Sunshine-Web-RTC/releases
 - Source: https://github.com/OpenstreamCo/Sunshine-Web-RTC
 - License: GNU General Public License v3.0, included inside the bundled archive as `LICENSE`.
-- Archive SHA-256: `30ba66032b8d29593967079137943a9155ecce291e839bbce790d0cdfeb9c917`
 
 The release is distributed as a separate executable and is not modified by the PC Anywhere installer. No code from OpenstreamCo’s separately licensed or unlicensed web client is copied into this project.
 
